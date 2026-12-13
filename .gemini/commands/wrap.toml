@@ -1,0 +1,8 @@
+# 원본: .claude/commands/wrap.md — 이 파일은 포장만 한다 (ROADMAP E3). 내용은 원본에서 고친다.
+description = "세션 마무리 — 진행 상태와 기록을 갱신하고 커밋 제안"
+prompt = """
+아래는 `.claude/commands/wrap.md` 명령의 지시다. 그대로 따른다.
+지시 안의 `$ARGUMENTS`는 다음 값으로 읽는다(비어 있으면 생략된 것): {{args}}
+
+@{.claude/commands/wrap.md}
+"""

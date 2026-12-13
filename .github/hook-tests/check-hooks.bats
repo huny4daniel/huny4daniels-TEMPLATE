@@ -110,27 +110,29 @@ runs() { [[ -f .test-runs ]] && wc -l < .test-runs | tr -d ' ' || echo 0; }
 
 # ---------- check-file.sh ----------
 
-edit() { post_edit_input "$1" | bash .claude/hooks/check-file.sh >/dev/null 2>&1; echo $?; }
+# 판정: block(린트 실패, JSON으로 되돌림) / pass. 종료 코드는 늘 0 (PowerShell이 2를 1로 바꾸므로 쓰지 않음)
+edit() { post_edit_input "$1" | bash .claude/hooks/check-file.sh | decision; }
 
-# check-file: 린트 오류 → exit 2, 고치면 0
-@test "check-file: lint error -> exit 2, fixed -> 0" {
+# check-file: 린트 오류 → block(종료 코드 0), 고치면 pass
+@test "check-file: lint error -> block (exit 0), fixed -> pass" {
   echo 'BAD = 1' >> src/a.py
-  expect 2 "$(edit "$PWD/src/a.py")" "린트 오류"
+  expect block "$(edit "$PWD/src/a.py")" "린트 오류"
+  post_edit_input "$PWD/src/a.py" | bash .claude/hooks/check-file.sh >/dev/null || { echo "종료 코드가 0이 아님"; return 1; }
   sed -i '/BAD/d' src/a.py
-  expect 0 "$(edit "$PWD/src/a.py")" "고침"
+  expect pass "$(edit "$PWD/src/a.py")" "고침"
 }
 
 # check-file: 대상이 아닌 파일·없는 파일은 건너뜀
 @test "check-file: non-target and missing files are skipped" {
   echo BAD > notes.md
-  expect 0 "$(edit "$PWD/notes.md")" "대상 아님"
-  expect 0 "$(edit "$PWD/src/none.py")" "없는 파일"
+  expect pass "$(edit "$PWD/notes.md")" "대상 아님"
+  expect pass "$(edit "$PWD/src/none.py")" "없는 파일"
 }
 
 # check-file: 공백이 들어간 경로
 @test "check-file: path with spaces" {
   mkdir -p "src/my dir"; echo BAD > "src/my dir/c.py"
-  expect 2 "$(edit "$PWD/src/my dir/c.py")" "공백 경로"
+  expect block "$(edit "$PWD/src/my dir/c.py")" "공백 경로"
 }
 
 # ---------- A3: file_path JSON 파싱 ----------
@@ -140,21 +142,21 @@ is_windows() { [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* || $(uname -s) =
 # A3: 한글·공백이 들어간 경로
 @test "A3: path with Korean and spaces" {
   mkdir -p "src/한글 폴더"; echo BAD > "src/한글 폴더/모듈 1.py"
-  expect 2 "$(edit "$PWD/src/한글 폴더/모듈 1.py")" "한글·공백 경로"
+  expect block "$(edit "$PWD/src/한글 폴더/모듈 1.py")" "한글·공백 경로"
 }
 
 # A3: 따옴표가 들어간 경로 (Windows는 파일 이름에 따옴표 불가 → 건너뜀)
 @test "A3: path with quotes (skipped on Windows)" {
   is_windows && skip "Windows 파일 이름에는 따옴표를 쓸 수 없음"
   mkdir -p 'src/say "hi"'; echo BAD > 'src/say "hi"/q.py'
-  expect 2 "$(edit "$PWD/src/say \"hi\"/q.py")" "따옴표 경로"
+  expect block "$(edit "$PWD/src/say \"hi\"/q.py")" "따옴표 경로"
 }
 
 # A3: JSON 이스케이프된 Windows 경로 (C:\\a\\b)
 @test "A3: JSON-escaped Windows path" {
   is_windows || skip "Windows 경로 변환은 Git Bash에서만"
   mkdir -p "src/win dir"; echo BAD > "src/win dir/w.py"
-  expect 2 "$(edit "$(cygpath -w "$PWD/src/win dir/w.py")")" "Windows 경로"
+  expect block "$(edit "$(cygpath -w "$PWD/src/win dir/w.py")")" "Windows 경로"
 }
 
 # A3: json_field 이스케이프 처리
@@ -173,4 +175,48 @@ is_windows() { [[ $(uname -s) == MINGW* || $(uname -s) == MSYS* || $(uname -s) =
   source "$HOOKS/lib.sh"
   input='{"stop_hook_active": true}'; json_bool stop_hook_active
   input='{"stop_hook_active":false,"m":"\"stop_hook_active\": true"}'; ! json_bool stop_hook_active
+}
+
+# ---------- E3: Gemini CLI · Codex ----------
+
+# Codex apply_patch의 PostToolUse 입력 (tool_input.command에 패치 본문, 경로는 cwd 기준 상대 경로)
+codex_patch_input() {
+  printf '{"session_id":"test","turn_id":"t","cwd":%s,"hook_event_name":"PostToolUse","tool_name":"apply_patch","tool_input":{"command":%s},"tool_response":"ok"}' \
+    "$(json_str "$1")" "$(json_str "$2")"
+}
+patch_edit() { codex_patch_input "$1" "$2" | bash .claude/hooks/check-file.sh | decision; }
+
+# E3: Codex 패치의 추가·수정 파일을 모두 린트한다
+@test "E3: codex apply_patch -> lint every added/updated file" {
+  echo 'BAD = 1' > src/b.py
+  local p=$'*** Begin Patch\n*** Update File: src/a.py\n@@\n-x = 1\n+x = 2\n*** Add File: src/b.py\n+BAD = 1\n*** End Patch'
+  expect block "$(patch_edit "$PWD" "$p")" "두 번째 파일 린트 오류"
+  sed -i '/BAD/d' src/b.py
+  expect pass "$(patch_edit "$PWD" "$p")" "고침"
+}
+
+# E3: 패치의 상대 경로는 입력 cwd 기준, 삭제 파일은 건너뜀
+@test "E3: codex patch paths are relative to cwd, deleted files skipped" {
+  mkdir -p src/sub; echo 'BAD = 1' > src/sub/c.py
+  local p=$'*** Begin Patch\n*** Update File: c.py\n@@\n+BAD = 1\n*** Delete File: gone.py\n*** End Patch'
+  expect block "$(patch_edit "$PWD/src/sub" "$p")" "cwd 기준 경로"
+}
+
+# E3: 패치가 아닌 command(셸 명령 등)는 무시
+@test "E3: non-patch command input is ignored" {
+  echo 'BAD = 1' >> src/a.py
+  expect pass "$(patch_edit "$PWD" 'cat src/a.py')" "패치 아님"
+}
+
+# E3: Gemini·Codex는 git 별칭으로 저장소 최상위에서 부른다 — 하위 폴더에서 불러도,
+#     CLAUDE_PROJECT_DIR이 하위 폴더(Gemini가 세션 폴더를 넣음)여도 최상위의 checks.env를 쓴다
+@test "E3: git alias launcher runs hooks from repo root" {
+  echo 'BAD = 1' >> src/a.py
+  local d
+  d=$(cd src && post_edit_input "$CLAUDE_PROJECT_DIR/src/a.py" \
+    | CLAUDE_PROJECT_DIR="$CLAUDE_PROJECT_DIR/src" git -c "alias.agent-hook=!bash .claude/hooks/check-file.sh" agent-hook | decision)
+  expect block "$d" "별칭으로 부른 check-file"
+  echo '# FAILTEST' >> src/a.py
+  d=$(cd src && stop_input false | git -c "alias.agent-hook=!bash .claude/hooks/check-turn.sh" agent-hook | decision)
+  expect block "$d" "별칭으로 부른 check-turn"
 }

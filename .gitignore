@@ -17,6 +17,7 @@ CLAUDE.local.md
 .claude/hooks/.last-pass
 .claude/metrics/
 .claude/hooks/.last-fail
+.claude/hooks/.ask-off
 .claude/.template-check
 
 # Python

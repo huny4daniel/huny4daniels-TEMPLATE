@@ -69,6 +69,7 @@ Spec Kit은 spec → 구현에 집중하고, spec과 코드의 대조(analyze·c
 | 5 | 측정 | [C1](#c1-훅-이벤트-로그) | 완료 — 이제 로그가 쌓인다 |
 | 6 | 사용성·확장 | [D2](#d2-응답-꼬리표-규칙-완화) [E1](#e1-git-훅으로-같은-검사-공유) [D4](#d4-템플릿-장치를-claude로-모으기) [D5](#d5-승인확인-왕복-줄이기) [D6](#d6-설명-수준) [D7](#d7-커밋push-pr-횟수-줄이기) | 완료 |
 | 6.5 | 검증 보강 | [H1](#h1-템플릿-전용-목록을-한-곳으로) [H3](#h3-판단-확정-확인-창) [H2](#h2-에이전트-행동-평가-eval) | H1·H3 완료. H2 축소판 2케이스 PASS(2회), 평가로 오탐 1건 수정. 나머지 케이스는 실제 프로젝트 후 |
+| 6.6 | 확장 | [E3](#e3-gemini-clicodex에서도-같은-절차로) | 완료 (2026-12-13). 실제 Gemini·Codex 세션 확인은 첫 사용 때 |
 | 7 | 나중에 | [C2](#c2-프로젝트-단위-지표-리포트) [E2](#e2-템플릿-설계-결정-기록) [F1](#f1-공개-전환-체크리스트) | **남음.** C2는 C1 로그가 몇 주 쌓인 뒤(요약 `metrics.sh`는 이미 있음 — 남은 것은 CI 실패율·되돌림 비율 같은 git·GitHub 지표와 적용 전후 비교). E2는 본인이 직접 쓴다(초안을 받더라도 본인 말로). F1은 공개 전환(2026-11-26) 뒤 1·6·7번 완료, 2~5번 남음 |
 
 진행 기록: G2+D3 → G5 → D1 → G4 → G6 → C1 → D2·E1 순서로 2026-11-24에 구현했다. 남은 것은 C2·E2·F1. G2는 파일 이름·위치를 바꾸므로, 템플릿을 적용한 프로젝트가 아직 없는 지금 하는 것이 가장 싸다. lite 모드(D1)를 쓰는 프로젝트에도 G 규칙은 그대로 적용된다 — 문서의 양만 다르다(각 G 항목의 "lite일 때").
@@ -320,6 +321,7 @@ Spec Kit은 spec → 구현에 집중하고, spec과 코드의 대조(analyze·c
 3. `/context`로 실제 토큰 사용량을 가끔 확인해 이 문서에 기록한다.
 
 상한 조정: 2026-11-28 D5에서 합계 상한을 16384 → 16896바이트로 올렸다. 사람 확인 대기 표(STATUS.md)와 짧은 승인 요청·계획 묶음 규칙(PROCESS.md)이 세션마다 보여야 지켜지는 규칙이라 단계 문서로만 뺄 수 없었다. 파일별 상한은 그대로다.
+2026-12-13 E3에서 합계 상한을 16896 → 17408바이트로 올리고, 합계를 에이전트별(CLAUDE.md 또는 GEMINI.md + import)로 센다. 세션 첫 응답의 승인 방식 질문(PROCESS.md)과 import가 없는 에이전트가 PROCESS.md를 먼저 읽으라는 안내(AGENTS.md)는 세션마다 보여야 지켜진다. GEMINI.md 상한은 CLAUDE.md와 같은 1KB.
 
 ### D4. 템플릿 장치를 .claude/로 모으기
 
@@ -400,6 +402,27 @@ Spec Kit은 spec → 구현에 집중하고, spec과 코드의 대조(analyze·c
 - 0007 비공개 저장소에서 main 보호를 로컬 훅으로 대신
 
 새 결정부터는 템플릿 변경 커밋과 함께 쓴다.
+
+### E3. Gemini CLI·Codex에서도 같은 절차로
+
+- [x] 완료 — feature/e3-multi-agent PR. `GEMINI.md`, `.gemini/`(훅 설정·명령 포장·승인 정책), `.agents/skills/`(Codex 명령 포장), `.codex/hooks.json`. check-file.sh는 Codex 패치 경로를 읽고 판정을 JSON으로 내며, 두 훅은 루트를 훅 위치에서 정한다. guardrails.md "승인 방식"·"다른 에이전트", PROCESS.md 협업 규칙 6, /wrap의 `.ask-off` 정리. 회귀 테스트 `agent-configs.bats`와 check-hooks.bats E3 4개. **확인 범위**: Gemini·Codex 훅은 Gemini CLI 0.32.1의 실행 방식(node `spawn(powershell.exe -Command …)`)을 그대로 흉내 내 확인했다. 실제 Gemini 세션은 로그인 만료로, Codex는 설치돼 있지 않아 돌려 보지 못했다 — 첫 실제 사용 때 확인한다
+
+**문제**: 절차를 이어받는 장치가 Claude Code에만 있다. Gemini CLI는 기본으로 `GEMINI.md`만 읽어 AGENTS.md·PROCESS.md·STATUS.md를 모르고, Codex는 AGENTS.md는 읽지만 import가 없어 PROCESS.md·STATUS.md를 모른다. `/next`·`/wrap` 같은 명령과 훅(파일 수정 뒤 린트, 응답 끝 테스트)도 없다. 같은 프로젝트를 에이전트를 바꿔 가며 이어서 하려는 요구(2026-12-13)가 생겼다.
+
+**근거(2026-12-13 확인)**: Gemini CLI 0.32.1 — `GEMINI.md`에서 `@파일` import, 명령은 `.gemini/commands/*.toml`, 훅은 `.gemini/settings.json`의 BeforeTool·AfterTool·AfterAgent(도구 이름 `run_shell_command`·`write_file`·`replace`, 입력 필드 `command`·`file_path`·`old_string`·`new_string`, `stop_hook_active` 있음, `CLAUDE_PROJECT_DIR` 별칭 제공). 훅 결정 타입에 `ask`가 있지만 처리하는 곳이 없다. Codex — AGENTS.md 자동 로드, 명령은 저장소 `.agents/skills/<이름>/SKILL.md`(`$이름`으로 호출), 훅은 Claude와 같은 이벤트 이름(PreToolUse·PostToolUse·Stop)이지만 PreToolUse의 `ask`는 "unsupported" 오류다. 즉 **두 에이전트 모두 훅으로 확인 창을 띄울 수 없다.**
+
+**결정(사람, 2026-12-13)**: 지침·명령·훅을 모두 지원한다. 확인 창이 필요한 장치(guard.sh의 ask, spec-confirm.sh)는 Gemini·Codex로 옮기지 않고 **에이전트 자체 승인**에 맡긴다. Claude Code에서도 세션 초반에 승인 방식을 골라 자체 승인으로 진행할 수 있게 한다.
+
+**방법**:
+1. **지침**: `GEMINI.md`를 CLAUDE.md와 같은 구조로 둔다(`@AGENTS.md`, `@.claude/process/PROCESS.md`, `@docs/STATUS.md` + Gemini 전용 몇 줄: 선택지는 번호 목록으로 묻는다 등). Codex용으로 AGENTS.md 첫머리에 "Claude Code 밖에서는 작업 전에 PROCESS.md·STATUS.md를 먼저 읽는다" 한 줄을 넣는다. 자동 로드 합계는 D3 예산 검사(`context-budget.bats`)에 GEMINI.md도 넣는다.
+2. **명령**: 원본은 `.claude/commands/*.md` 하나로 두고, `.gemini/commands/<이름>.toml`과 `.agents/skills/<이름>/SKILL.md`는 "원본 파일을 읽고 그대로 따른다 + 인자"만 담은 얇은 포장으로 만든다. 원본과 포장의 목록이 같은지 템플릿 CI가 검사한다.
+3. **훅**: 확인 창이 없는 두 훅(`check-file.sh`, `check-turn.sh`)을 공유한다. 입력은 이미 같은 필드라 그대로 읽는다(Codex `apply_patch`만 패치 본문에서 경로를 꺼낸다). 출력은 세 에이전트가 같은 뜻으로 읽는 `{"decision":"block","reason"}`으로 통일한다 — check-file.sh의 exit 2는 PowerShell `-Command`가 1로 바꿔 Gemini·Codex에서 차단이 경고가 되므로 JSON으로 바꾼다(구현 중 발견). Windows에서 PowerShell의 `bash`가 WSL일 수 있어 훅은 `git -c "alias.agent-hook=!bash …" agent-hook`로 부른다(Git Bash, 저장소 최상위에서 실행 — 구현 중 발견). 설정은 `.gemini/settings.json`, `.codex/hooks.json`(프로젝트 소유). `spec-coverage`는 응답 끝 검사·git 훅·CI에 이미 들어 있어 그대로 동작한다.
+4. **위험 명령·판단 확정**: Gemini는 정책 파일(`ask_user` 규칙)로 guard.sh의 주요 분류(main·태그·force push, PR 병합, 릴리즈, 재귀 삭제, 비밀 파일)를 확인 창으로 대신하고, Codex는 승인 모드(on-request)에 맡긴다. `[제안]`→`[확정]`은 두 에이전트 모두 파일 쓰기 승인에 맡긴다. guardrails.md·README "알려진 한계"에 에이전트별 차이 표를 둔다.
+5. **Claude 승인 방식 선택**: 세션 첫 응답에서(사람이 다른 요청으로 시작했으면 그 요청 처리 뒤) AskUserQuestion으로 "훅 확인 창(기본) / 자체 승인"을 묻는다. 자체 승인이면 지금의 `.claude/hooks/.ask-off`를 만들어 guard·spec-confirm의 ask를 건너뛴다(CI 실패 PR 병합 거부 같은 deny는 그대로). `/wrap`이 지운다. 지금은 문서에 없는 이 장치를 PROCESS.md 협업 규칙 6(세션)과 guardrails.md에 적는다.
+6. **파일 소유**: template-update.md 표에 `GEMINI.md`·`.gemini/commands/*`·`.agents/skills/*`는 템플릿 소유, `.gemini/settings.json`·`.codex/*`는 프로젝트 소유로 넣는다. 0단계(00-init.md)에 "Gemini·Codex를 쓸 컴퓨터에서 할 일"(Codex 훅 기능 켜기·프로젝트 신뢰 등)을 적는다.
+7. **검증**: bats에 `HOOK_AGENT`별 출력 형식 테스트, 명령 포장 목록 일치 테스트. 실제 동작은 Gemini CLI로 이 저장소에서 `/next`·파일 수정 린트·응답 끝 검사를 한 번씩 확인한다. Codex는 이 컴퓨터에 없어 형식 테스트까지만 하고 한계로 적는다.
+
+**완료 기준**: Gemini CLI로 템플릿을 적용한 프로젝트를 열면 STATUS를 브리핑하고 `/next`가 동작하며, 코드 수정 뒤 린트·응답 끝 테스트가 돈다. Codex는 같은 설정 파일이 형식 테스트를 통과한다. Claude Code는 세션 초반 승인 방식을 묻고, 자체 승인을 고르면 확인 창 없이 진행한다. 템플릿 CI 통과.
 
 ---
 
@@ -724,6 +747,8 @@ G와 D1(lite) 중 무엇을 먼저 구현하든, 단계 문서에 "lite일 때" 
 ## 변경 시 함께 고칠 곳
 
 템플릿 `main`의 이력은 다시 쓰지 않는다(rebase·force push 금지). 프로젝트의 `.template-version`이 커밋 SHA로 기준을 가리키기 때문이다 — 2026-11-26 이력 정리(72eadb2) 때 세 프로젝트의 기준 커밋(1af2a4f, 지금의 5d6327f)이 사라져 업데이트가 파일 단위 질문으로 떨어질 뻔했다. 그래서 template-update.md에 내용으로 기준을 찾는 단계를 넣었지만, 그것은 복구 수단이지 허용이 아니다.
+
+명령(`.claude/commands/*.md`)을 추가·삭제하거나 설명을 바꾸면 `.gemini/commands/<이름>.toml`·`.agents/skills/<이름>/SKILL.md` 포장도 함께 고친다(E3, `agent-configs.bats`가 검사). 내용은 원본에만 쓴다.
 
 템플릿 전용 파일을 추가·삭제하면 **`.template-only` 한 곳만** 고친다(H1). 생성 스크립트·플러그인 /adopt·초기화·업데이트 절차는 이 파일을 읽는다. 템플릿과 플러그인을 함께 바꿀 때는 템플릿을 먼저 병합한다.
 

@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          {
+            "name": "check-file",
+            "type": "command",
+            "command": "git -c \"alias.agent-hook=!bash .claude/hooks/check-file.sh\" agent-hook",
+            "timeout": 60000
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "name": "check-turn",
+            "type": "command",
+            "command": "git -c \"alias.agent-hook=!bash .claude/hooks/check-turn.sh\" agent-hook",
+            "timeout": 600000
+          }
+        ]
+      }
+    ]
+  }
+}

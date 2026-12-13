@@ -1,0 +1,8 @@
+# 원본: .claude/commands/next.md — 이 파일은 포장만 한다 (ROADMAP E3). 내용은 원본에서 고친다.
+description = "현재 진행 상태를 파악하고 다음 행동을 제안"
+prompt = """
+아래는 `.claude/commands/next.md` 명령의 지시다. 그대로 따른다.
+지시 안의 `$ARGUMENTS`는 다음 값으로 읽는다(비어 있으면 생략된 것): {{args}}
+
+@{.claude/commands/next.md}
+"""
