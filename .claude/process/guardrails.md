@@ -54,7 +54,7 @@ $found
 | 훅 확인 창 (기본) | guard.sh·spec-confirm.sh가 위험 명령·판단 확정마다 확인 창을 띄운다 |
 | 자체 승인 | `.claude/hooks/.ask-off`(git 제외)를 만든다. 두 훅의 확인 창(ask)을 건너뛰고 Claude Code의 권한 모드(허용 목록·자동 모드 등)에 맡긴다. 거부(deny — CI 실패 PR 병합)와 자동 검사는 그대로다 |
 
-자체 승인이어도 PROCESS.md의 게이트(사람 승인)는 그대로다 — 바뀌는 것은 기계 확인 창뿐이다. `/wrap`이 `.ask-off`를 지워 다음 세션은 다시 묻는다. Gemini CLI·Codex는 훅으로 확인 창을 띄울 수 없어 늘 자체 승인이다(아래 "다른 에이전트").
+자체 승인이어도 PROCESS.md의 게이트(사람 승인)는 그대로다 — 바뀌는 것은 기계 확인 창뿐이다. `/wrap`이 `.ask-off`를 지워 다음 세션은 다시 묻는다. agy도 같은 질문으로 고른다(같은 `.ask-off`). Codex는 훅으로 확인 창을 띄울 수 없어 늘 자체 승인이다(아래 "다른 에이전트").
 
 | 분류 | 대상 명령 |
 |---|---|
@@ -137,29 +137,30 @@ Claude Code 훅은 Claude를 거친 작업에만 걸린다. 사람이 터미널�
 - 기록에 실패해도 판정에는 영향이 없다. `HOOK_EVENT_LOG=0`이면 끈다.
 - 요약: `bash .claude/hooks/metrics.sh`(오늘), `metrics.sh 2026-11`(그 달), `metrics.sh all`. 확인 창·거부 분류별 횟수, 응답 종료 검사의 통과·차단·경고, **차단 뒤 같은 세션에서 통과한 비율(스스로 고친 비율)**, 검사 시간 중앙값·최대를 보여준다. `/wrap`이 세션 로그에 한 줄로 옮긴다.
 
-## 다른 에이전트 (Gemini CLI, Codex)
+## 다른 에이전트 (agy, Codex)
 
-같은 저장소를 Gemini CLI나 Codex로 이어서 작업할 수 있다. 문서·명령은 하나를 원본으로 두고 포장만 한다.
+같은 저장소를 agy(Antigravity CLI)나 Codex로 이어서 작업할 수 있다. 문서·명령·훅 판정은 하나를 원본으로 두고, 에이전트별 차이는 포장·변환에만 둔다.
 
-| 장치 | Claude Code | Gemini CLI | Codex |
+| 장치 | Claude Code | agy | Codex |
 |---|---|---|---|
-| 자동 로드 | `CLAUDE.md` (import) | `GEMINI.md` (같은 import) | `AGENTS.md`만 — PROCESS.md·STATUS.md는 세션 시작 때 읽는다(AGENTS.md 개요) |
-| 명령 | `.claude/commands/*.md` (원본) | `.gemini/commands/*.toml` (원본을 `@{}`로 넣음, `/이름`. 프로젝트 `/plan`이 Gemini 내장 계획 모드 `/plan`을 덮는다) | `.agents/skills/*/SKILL.md` (원본을 읽게 함, `$이름`) |
-| 파일 수정 뒤 린트 | check-file.sh | 같은 스크립트 (AfterTool) | 같은 스크립트 (PostToolUse `apply_patch` — 패치 본문에서 파일 경로를 꺼냄) |
-| 응답 끝 검사 | check-turn.sh | 같은 스크립트 (AfterAgent) | 같은 스크립트 (Stop) |
-| 위험 명령·판단 확정 | 훅 확인 창 또는 자체 승인 | 정책 파일 `.gemini/policies/guard.toml`의 `ask_user` | Codex 승인 모드(on-request)에 맡긴다 |
-| 설정 위치 | `.claude/settings.json` | `.gemini/settings.json` | `.codex/hooks.json` |
+| 자동 로드 | `CLAUDE.md` (import) | `AGENTS.md` + `.agents/rules/process.md`(PROCESS.md·STATUS.md를 `@[](경로)`로 불러옴) | `AGENTS.md`만 — PROCESS.md·STATUS.md는 세션 시작 때 읽는다(AGENTS.md 개요) |
+| 명령 | `.claude/commands/*.md` (원본) | `.agents/skills/*/SKILL.md` (원본을 읽게 함, `/이름`) | 같은 skill (`$이름`) |
+| 위험 명령·판단 확정 | guard.sh·spec-confirm.sh 확인 창, 또는 자체 승인 | 같은 훅 (`agy.sh` 변환, `force_ask`), 또는 자체 승인 | Codex 승인 모드(on-request)에 맡긴다 |
+| 파일 수정 뒤 린트 | check-file.sh | 같은 훅 (`agy.sh` 변환 — 도구 결과 뒤에 린트 오류를 붙인다) | 같은 훅 (PostToolUse `apply_patch` — 패치 본문에서 파일 경로를 꺼냄) |
+| 응답 끝 검사 | check-turn.sh | 같은 훅 (`agy.sh` 변환 — `decision: continue`) | 같은 훅 (Stop) |
+| 설정 위치 | `.claude/settings.json` | `.agents/hooks.json` | `.codex/hooks.json` |
 
-- **훅 실행**: Gemini·Codex는 Windows에서 PowerShell로 훅을 실행하는데, PowerShell의 `bash`는 WSL일 수 있다. 그래서 훅 명령은 `git -c "alias.agent-hook=!bash .claude/hooks/<훅>.sh" agent-hook`이다 — git 별칭은 어느 셸에서든 Git Bash(Windows)나 시스템 bash로, 저장소 최상위 폴더에서 실행된다. 에이전트가 셸 스크립트를 직접 돌릴 때도 같은 방식(`git -c "alias.sh=!bash" sh <스크립트>`)을 쓴다.
-- **차이·한계**: 두 에이전트 모두 훅의 확인 창(ask)이 없다(Codex는 오류, Gemini는 무시). Gemini 정책은 명령 첫머리 정규식이라 guard.sh처럼 push 대상까지 따지지 않고 모든 `git push`를 확인하며, CI 실패 PR 병합을 거부하지 못한다. Gemini는 `stop_hook_active`를 늘 false로 보내 응답 끝 검사의 반복 방지는 "같은 실패 1회" 규칙만 쓴다. 자동 승인 모드(Gemini YOLO, Codex 승인 정책 never·`--yolo`)에서는 확인 없이 실행되므로 쓰지 않는다. 커밋·push는 어느 에이전트든 git 훅이, PR은 CI가 검사한다.
-- **컴퓨터마다**: Gemini는 프로젝트 폴더를 신뢰해야 `.gemini/settings.json`·정책을 읽는다(처음 열 때 묻는다). Codex는 처음 열 때 프로젝트 훅을 신뢰할지 묻는다.
+- **agy 변환기(`.claude/hooks/agy.sh <훅>`)**: agy는 입력(`toolCall.args.Path`·`CommandLine`, `continuationActive`)과 출력(`decision: force_ask/deny/continue`, `overwriteResult`)이 Claude와 달라, 입력을 Claude 형식으로 바꿔 같은 훅을 돌리고 결과를 되돌린다. 판정 로직은 훅 하나에만 있다.
+- **훅 실행**: 다른 에이전트는 Windows에서 PowerShell 등으로 훅을 실행하는데, PowerShell의 `bash`는 WSL일 수 있다. 그래서 훅 명령은 `git -c "alias.agent-hook=!bash .claude/hooks/<훅>.sh" agent-hook`이다 — git 별칭은 어느 셸에서든 Git Bash(Windows)나 시스템 bash로, 저장소 최상위 폴더에서 실행된다. 에이전트가 셸 스크립트를 직접 돌릴 때도 같은 방식(`git -c "alias.sh=!bash" sh <스크립트>`)을 쓴다. 차단은 종료 코드가 아니라 JSON 판정으로 알린다(셸을 거치며 종료 코드가 바뀜).
+- **차이·한계**: Codex는 훅의 확인 창(ask)을 지원하지 않아(오류) 위험 명령 확인을 승인 모드에 맡긴다. agy의 파일 수정 뒤 검사는 수정을 막지 못하고 결과에 오류를 붙여 고치게 하며, 응답 끝 경고(같은 실패 재보고)는 보여 줄 곳이 없어 생략한다. 자동 승인(agy `--dangerously-skip-permissions`, Codex 승인 정책 never·`--yolo`)에서는 확인 없이 실행되므로 쓰지 않는다. 커밋·push는 어느 에이전트든 git 훅이, PR은 CI가 검사한다.
+- **컴퓨터마다**: agy는 작업 폴더를 신뢰해야(`trustedWorkspaces`) 프로젝트 훅·skill을 읽는다. Codex는 처음 열 때 프로젝트 훅을 신뢰할지 묻는다.
 
 ## 컨텍스트 예산
 
 세션마다 자동 로드되는 문서(CLAUDE.md가 import하는 `AGENTS.md`, `.claude/process/PROCESS.md`, `docs/STATUS.md`)는 매 세션의 컨텍스트를 차지한다. 커질수록 규칙이 묻히고 비용이 는다.
 
 - **spec(`docs/SPEC.md`)은 자동 로드하지 않는다.** 프로젝트마다 크기가 크게 다르다. `/next`·세션 브리핑은 기능 제목 줄과 `[미정]`·`[제안]` 표시만 읽고, `/plan`·`/review`는 해당 기능 소절만 읽는다.
-- **상한**: 템플릿 상태 기준 에이전트별 합계 17KB(CLAUDE.md·GEMINI.md 각 1KB, AGENTS.md 5KB, PROCESS.md 10KB, STATUS.md 2.5KB). 템플릿 CI가 검사한다. 규칙을 추가할 때 상한을 넘으면 상세는 단계 문서로 옮기고 PROCESS.md에는 한 줄과 링크만 둔다.
+- **상한**: 템플릿 상태 기준 에이전트별 합계 17KB(CLAUDE.md·`.agents/rules/process.md` 각 1KB, AGENTS.md 5KB, PROCESS.md 10KB, STATUS.md 2.5KB). 템플릿 CI가 검사한다. 규칙을 추가할 때 상한을 넘으면 상세는 단계 문서로 옮기고 PROCESS.md에는 한 줄과 링크만 둔다.
 - **프로젝트에서 자라는 부분의 배출구** (`/wrap`이 넘으면 정리를 제안):
   - STATUS.md 결정 기록이 15줄을 넘으면 오래된 것을 `docs/decisions-log.md`(자동 로드 안 함)로 옮긴다. 세션 로그는 10개 유지(기존 규칙).
   - AGENTS.md Gotchas가 한 영역에 몰리면 그 폴더의 하위 `AGENTS.md`로 옮긴다(그 폴더를 작업할 때만 읽힌다).

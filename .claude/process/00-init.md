@@ -10,7 +10,7 @@
 - 스택 관련 자리표시자(`{{INSTALL_COMMAND}}` 등)는 2단계에서 스택이 정해진 뒤 채운다.
 - 원격 저장소가 없으면 만들지 [질문]한다.
 - git 훅 켜기: `git config core.hooksPath .githooks` — Claude Code를 거치지 않은 커밋·push(사람, 다른 에이전트)에도 같은 린트·테스트·spec 커버리지 검사를 건다([guardrails.md](guardrails.md) "git 훅"). 컴퓨터마다 clone한 뒤 한 번 필요하다.
-- Gemini CLI·Codex도 쓸 컴퓨터: 처음 열 때 Gemini는 폴더 신뢰, Codex는 프로젝트 훅 신뢰를 묻는다 — 허용해야 훅·명령·정책이 동작한다([guardrails.md](guardrails.md) "다른 에이전트").
+- agy·Codex도 쓸 컴퓨터: agy는 작업 폴더 신뢰, Codex는 프로젝트 훅 신뢰가 필요하다 — 허용해야 훅·명령이 동작한다([guardrails.md](guardrails.md) "다른 에이전트").
 - 훅 동작 확인: 셸 명령을 하나 실행해 훅 오류가 없는지 본다. "Git Bash wasn't found" 오류가 나면 다른 작업보다 먼저 해결한다(설정 전까지 셸 명령이 막힌다). 사람에게 경로를 묻기 전에 먼저 찾는다 — [guardrails.md](guardrails.md) "Windows 주의"의 탐지 방법(PowerShell 도구 사용)으로 찾으면 사용자 설정에 넣고 재시작을 [요청]하고, 못 찾을 때만 Git 설치 폴더를 [질문]한다.
 
 - **설명 수준 묻기**: 다른 질문보다 먼저 AskUserQuestion으로 묻고 STATUS.md "설명 수준"에 적는다(아래 표). 이미 적혀 있으면 묻지 않는다.

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# PostToolUse 훅 (Claude Write|Edit|MultiEdit, Codex apply_patch) · AfterTool 훅 (Gemini write_file|replace):
+# PostToolUse 훅 (Claude Write|Edit|MultiEdit, Codex apply_patch, agy write_file|edit_file — agy.sh가 변환):
 # 수정된 파일에 포매터·린터를 바로 실행한다.
 # 린트 오류가 남으면 {"decision":"block","reason":…}으로 에이전트에게 되돌려 즉시 고치게 한다.
-# exit 2 대신 JSON을 쓰는 이유: Gemini·Codex는 Windows에서 PowerShell로 훅을 실행하는데,
-# PowerShell -Command는 종료 코드 2를 1로 바꿔 차단이 경고로 바뀐다. JSON 판정은 세 에이전트 모두 같은 뜻이다.
+# exit 2 대신 JSON을 쓰는 이유: 다른 에이전트는 Windows에서 PowerShell 등을 거쳐 훅을 실행해 종료 코드가 바뀔 수 있다
+# (PowerShell -Command는 2를 1로 바꿔 차단이 경고가 된다). JSON 판정은 Claude·Codex가 같은 뜻으로 읽고, agy.sh가 변환한다.
 # 설정: .claude/hooks/checks.env (비어 있으면 아무것도 하지 않음)
 
 # shellcheck disable=SC2034  # $input은 lib.sh의 json_field가 읽는다
@@ -19,7 +19,7 @@ conf="$root/.claude/hooks/checks.env"
 [ -n "$FORMAT_CMD$LINT_CMD" ] || exit 0
 
 # 수정된 파일 목록 (lib.sh: JSON 이스케이프 디코딩 → Windows 경로는 bash 경로로 변환)
-#   Claude·Gemini: tool_input.file_path 하나
+#   Claude·agy(agy.sh 변환): tool_input.file_path 하나
 #   Codex apply_patch: tool_input.command의 패치 본문에서 "*** Add File:"·"*** Update File:"·"*** Move to:" 줄
 #   (패치의 상대 경로는 입력의 cwd 기준)
 files=()

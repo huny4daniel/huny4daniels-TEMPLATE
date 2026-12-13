@@ -1,8 +1,0 @@
-# 원본: .claude/commands/fix.md — 이 파일은 포장만 한다 (ROADMAP E3). 내용은 원본에서 고친다.
-description = "버그 트리아지 후 수정 루프 진행 (유지보수 모드)"
-prompt = """
-아래는 `.claude/commands/fix.md` 명령의 지시다. 그대로 따른다.
-지시 안의 `$ARGUMENTS`는 다음 값으로 읽는다(비어 있으면 생략된 것): {{args}}
-
-@{.claude/commands/fix.md}
-"""

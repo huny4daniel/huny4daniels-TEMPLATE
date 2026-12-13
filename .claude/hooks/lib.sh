@@ -32,6 +32,14 @@ json_escape() {
     | awk 'BEGIN{ORS="\\n"} {print}'
 }
 
+# json_quote <문자열>: JSON 문자열 리터럴(따옴표 포함)로 (bash 내장만 — 프로세스 생성 없음)
+json_quote() {
+  local s=$1
+  s=${s//\\/\\\\}; s=${s//\"/\\\"}
+  s=${s//$'\n'/\\n}; s=${s//$'\t'/\\t}; s=${s//$'\r'/\\r}
+  printf '"%s"' "$s"
+}
+
 # to_posix_path <경로>: Windows 경로(C:\a\b)를 bash에서 쓸 수 있는 형태로 (Git Bash면 cygpath)
 to_posix_path() {
   local p="${1//\\//}"
@@ -44,8 +52,8 @@ to_posix_path() {
 
 # hook_root: 프로젝트 루트를 REPLY에 담는다.
 #   훅 파일 위치(<루트>/.claude/hooks)에서 정한다 — Claude는 "$CLAUDE_PROJECT_DIR/.claude/hooks/…"로,
-#   Gemini·Codex는 git 별칭으로 저장소 최상위에서 ".claude/hooks/…"로 부른다.
-#   Gemini가 넣어 주는 CLAUDE_PROJECT_DIR은 세션을 연 폴더라 하위 폴더일 수 있어 위치를 먼저 본다.
+#   agy·Codex는 git 별칭으로 저장소 최상위에서 ".claude/hooks/…"로 부른다.
+#   환경 변수보다 위치를 먼저 보는 이유: 다른 에이전트가 넣는 프로젝트 폴더 값은 세션을 연 하위 폴더일 수 있다.
 #   위치로 알 수 없으면(훅을 다른 곳에서 직접 부른 경우) CLAUDE_PROJECT_DIR, 그것도 없으면 현재 폴더.
 hook_root() {
   local d="${BASH_SOURCE[0]%/*}"

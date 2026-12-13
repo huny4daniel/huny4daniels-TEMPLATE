@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop 훅 (Claude·Codex) · AfterAgent 훅 (Gemini): 에이전트가 응답을 마치려 할 때, 코드가 바뀌었으면 린트(바뀐 파일)·타입 체크·단위 테스트를 돌린다.
+# Stop 훅 (Claude·Codex, agy는 agy.sh가 변환): 에이전트가 응답을 마치려 할 때, 코드가 바뀌었으면 린트(바뀐 파일)·타입 체크·단위 테스트를 돌린다.
 # SPEC_TEST_GLOB가 있으면 spec 커버리지(spec-coverage.sh)도 검사한다 — spec만 바뀐 경우엔 이것만.
 # 실패하면 응답 종료를 막고(decision: block — 세 에이전트 모두 같은 뜻) 실패 내용을 에이전트에게 돌려 고치게 한다.
 #
@@ -7,7 +7,7 @@
 # - 같은 실패 상태는 한 번만 막는다. 이미 보고한 실패가 그대로면 경고만 띄운다 (.claude/hooks/.last-fail).
 #   → 실패 중인 테스트를 두고 사람에게 질문·승인을 기다리는 경우에도 매 응답 막히지 않는다.
 # - 훅 때문에 이어진 응답(stop_hook_active)에서 또 실패하면 막지 않고 경고만 띄운다 (무한 반복 방지).
-#   Gemini는 이 값을 늘 false로 보내므로 같은 실패 1회 규칙(.last-fail)만으로 반복을 막는다.
+#   agy는 continuationActive를 같은 뜻으로 보낸다(agy.sh가 변환).
 # 설정: .claude/hooks/checks.env
 
 # shellcheck disable=SC2034  # $input은 lib.sh의 json_bool이 읽는다
