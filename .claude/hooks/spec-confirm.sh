@@ -24,6 +24,9 @@ file="$(to_posix_path "$file")"
 [[ $file == "$spec" || $file == */"$spec" ]] || exit 0
 
 ask() {
+  # 사람이 이 세션 동안 자체 승인을 골랐으면(.claude/hooks/.ask-off, 커밋하지 않음 — guardrails.md "승인 방식")
+  # 확인 창 없이 통과시킨다. 에이전트 자체 권한 확인에 맡긴다. deny는 그대로다.
+  [[ -f "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/.ask-off" ]] && exit 0
   log_event spec-confirm ask "$2"
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$1"
   exit 0

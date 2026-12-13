@@ -69,6 +69,7 @@ Spec Kit은 spec → 구현에 집중하고, spec과 코드의 대조(analyze·c
 | 5 | 측정 | [C1](#c1-훅-이벤트-로그) | 완료 — 이제 로그가 쌓인다 |
 | 6 | 사용성·확장 | [D2](#d2-응답-꼬리표-규칙-완화) [E1](#e1-git-훅으로-같은-검사-공유) [D4](#d4-템플릿-장치를-claude로-모으기) [D5](#d5-승인확인-왕복-줄이기) [D6](#d6-설명-수준) [D7](#d7-커밋push-pr-횟수-줄이기) | 완료 |
 | 6.5 | 검증 보강 | [H1](#h1-템플릿-전용-목록을-한-곳으로) [H3](#h3-판단-확정-확인-창) [H2](#h2-에이전트-행동-평가-eval) | H1·H3 완료. H2 축소판 2케이스 PASS(2회), 평가로 오탐 1건 수정. 나머지 케이스는 실제 프로젝트 후 |
+| 6.6 | 확장 | [E3](#e3-agycodex에서도-같은-절차로) | 완료 (2026-12-13). agy 확인 창은 사람이 대화 모드에서 확인, Codex 실제 세션은 첫 사용 때 |
 | 7 | 나중에 | [C2](#c2-프로젝트-단위-지표-리포트) [E2](#e2-템플릿-설계-결정-기록) [F1](#f1-공개-전환-체크리스트) | **남음.** C2는 C1 로그가 몇 주 쌓인 뒤(요약 `metrics.sh`는 이미 있음 — 남은 것은 CI 실패율·되돌림 비율 같은 git·GitHub 지표와 적용 전후 비교). E2는 본인이 직접 쓴다(초안을 받더라도 본인 말로). F1은 공개 전환(2026-11-26) 뒤 1·6·7번 완료, 2~5번 남음 |
 
 진행 기록: G2+D3 → G5 → D1 → G4 → G6 → C1 → D2·E1 순서로 2026-11-24에 구현했다. 남은 것은 C2·E2·F1. G2는 파일 이름·위치를 바꾸므로, 템플릿을 적용한 프로젝트가 아직 없는 지금 하는 것이 가장 싸다. lite 모드(D1)를 쓰는 프로젝트에도 G 규칙은 그대로 적용된다 — 문서의 양만 다르다(각 G 항목의 "lite일 때").
@@ -320,6 +321,7 @@ Spec Kit은 spec → 구현에 집중하고, spec과 코드의 대조(analyze·c
 3. `/context`로 실제 토큰 사용량을 가끔 확인해 이 문서에 기록한다.
 
 상한 조정: 2026-11-28 D5에서 합계 상한을 16384 → 16896바이트로 올렸다. 사람 확인 대기 표(STATUS.md)와 짧은 승인 요청·계획 묶음 규칙(PROCESS.md)이 세션마다 보여야 지켜지는 규칙이라 단계 문서로만 뺄 수 없었다. 파일별 상한은 그대로다.
+2026-12-13 E3에서 합계 상한을 16896 → 17408바이트로 올리고, 합계를 에이전트별(CLAUDE.md 또는 agy 규칙 파일 + 불러오는 문서)로 센다. 세션 첫 응답의 승인 방식 질문(PROCESS.md)과 import가 없는 에이전트가 PROCESS.md를 먼저 읽으라는 안내(AGENTS.md)는 세션마다 보여야 지켜진다. agy 규칙 파일(`.agents/rules/process.md`) 상한은 CLAUDE.md와 같은 1KB.
 
 ### D4. 템플릿 장치를 .claude/로 모으기
 
@@ -400,6 +402,29 @@ Spec Kit은 spec → 구현에 집중하고, spec과 코드의 대조(analyze·c
 - 0007 비공개 저장소에서 main 보호를 로컬 훅으로 대신
 
 새 결정부터는 템플릿 변경 커밋과 함께 쓴다.
+
+### E3. agy·Codex에서도 같은 절차로
+
+- [x] 완료 — feature/e3-multi-agent PR. `.agents/rules/process.md`·`.agents/skills/`(agy·Codex 공용)·`.agents/hooks.json`·`.codex/hooks.json`, 변환기 `.claude/hooks/agy.sh`, check-file.sh의 Codex 패치 경로와 JSON 판정, guard·spec-confirm의 `.ask-off`, guardrails.md "승인 방식"·"다른 에이전트". 회귀 테스트 `agy.bats`·`agent-configs.bats`와 check-hooks.bats E3. **실제 agy 확인(1.5.30, 임시 저장소)**: 규칙으로 PROCESS.md를 읽고 skill 7개가 보임, 파일 수정 뒤 린트 오류를 받아 고침, 응답 끝 `continue`로 다시 일함. 위험 명령의 확인 창은 한 번에 실행하는 모드에서는 띄울 수 없어 사람이 대화 모드에서 확인한다. Codex는 설치돼 있지 않아 형식 테스트까지만
+
+**문제**: 절차를 이어받는 장치가 Claude Code에만 있다. agy(Antigravity CLI)와 Codex는 AGENTS.md는 읽지만 CLAUDE.md의 import가 없어 PROCESS.md·STATUS.md를 모른다. `/next`·`/wrap` 같은 명령과 훅(위험 명령 확인, 파일 수정 뒤 린트, 응답 끝 테스트)도 없다. 같은 프로젝트를 에이전트를 바꿔 가며 이어서 하려는 요구(2026-12-13)가 생겼다.
+
+**근거(2026-12-13 확인)**:
+- agy 1.5.30 — [문서](https://antigravity.google/docs/customization-discovery/)와 임시 저장소에서 직접 돌려 확인. 규칙은 `AGENTS.md`·`GEMINI.md`·`.agents/rules/*.md`(frontmatter `trigger` 필수, `@[이름](경로)`로 다른 파일 내용을 불러옴). 명령은 `.agents/skills/<이름>/SKILL.md`가 `/이름`이 된다. 훅은 `.agents/hooks.json`(이름 붙은 묶음 아래 PreToolUse·PostToolUse·Stop). 입력은 camelCase(`toolCall.args.Path`·`CommandLine`·`Target`·`Replacement`·`Content`, `continuationActive`), 출력은 PreToolUse `decision: ask/force_ask/deny`, PostToolUse `overwriteResult`(막지 못하고 결과를 바꾼다), Stop `decision: continue`. 0이 아닌 종료 코드는 무시된다. 직접 실행에서 린트 오류를 붙인 결과와 Stop `continue`를 받고 에이전트가 고치는 것까지 확인했다.
+- Codex — AGENTS.md 자동 로드, 명령은 같은 `.agents/skills/`(`$이름`), 훅은 `.codex/hooks.json`에 Claude와 같은 형식이지만 PreToolUse의 `ask`는 "unsupported" 오류다. 파일 수정 도구는 `apply_patch`(입력은 패치 본문 `command`).
+- Gemini CLI로 먼저 구현했다가 사람이 대상을 agy로 바꿨다(Gemini CLI 지원 종료). 그때 찾은 것 중 Windows에서 PowerShell의 `bash`가 WSL이라는 점, PowerShell `-Command`가 종료 코드 2를 1로 바꾼다는 점은 그대로 반영했다.
+
+**결정(사람, 2026-12-13)**: 지침·명령·훅을 모두 지원한다. agy는 확인 창을 띄울 수 있어 Claude와 같이 guard.sh·spec-confirm.sh를 쓴다. Codex는 확인 창이 없어 위험 명령 확인을 자체 승인 모드에 맡긴다. Claude(와 agy)는 세션 초반에 승인 방식(훅 확인 창 / 자체 승인)을 고를 수 있게 한다.
+
+**방법**:
+1. **지침**: agy는 `.agents/rules/process.md`(always_on)가 PROCESS.md·STATUS.md를 불러오고 agy 전용 몇 줄(질문은 `ask_question`, Windows 셸)을 둔다. Codex는 AGENTS.md 개요에 "import가 없는 에이전트는 세션 시작 때 PROCESS.md를 먼저 읽는다"를 넣는다. 자동 로드 합계는 D3 예산 검사를 에이전트별로 센다.
+2. **명령**: 원본은 `.claude/commands/*.md` 하나로 두고, `.agents/skills/<이름>/SKILL.md`(agy·Codex 공용)는 원본을 읽고 따르라는 얇은 포장만 둔다. 목록·설명이 같은지 템플릿 CI가 검사한다.
+3. **훅**: 판정 로직은 지금 훅 하나에 둔다. agy는 변환기 `.claude/hooks/agy.sh <훅>`이 입력을 Claude 형식으로 바꿔 같은 훅을 돌리고 결과를 agy 형식으로 되돌린다. Codex는 Claude와 같은 형식이라 그대로 부르고, check-file.sh만 `apply_patch` 패치 본문에서 경로를 꺼낸다. check-file.sh의 차단은 exit 2 대신 JSON(`decision: block`)으로 낸다. 훅은 `git -c "alias.agent-hook=!bash …" agent-hook`으로 불러 어느 셸에서든 Git Bash로 저장소 최상위에서 돌게 하고, 훅의 루트는 훅 파일 위치에서 정한다.
+4. **승인 방식**: 세션 첫 응답에서 AskUserQuestion으로 "훅 확인 창(기본) / 자체 승인"을 묻는다. 자체 승인이면 `.claude/hooks/.ask-off`로 guard·spec-confirm의 ask를 건너뛴다(CI 실패 병합 거부는 그대로). `/wrap`이 지운다. 문서에 없던 이 장치를 PROCESS.md 협업 규칙 6과 guardrails.md에 적는다.
+5. **파일 소유**: template-update.md 표에 `.agents/rules/*`·`.agents/skills/*`는 템플릿 소유, `.agents/hooks.json`·`.codex/*`는 프로젝트 소유로 넣는다. 0단계에 다른 에이전트를 쓸 컴퓨터에서 할 일(작업 폴더·훅 신뢰)을 적는다.
+6. **검증**: bats에 agy 변환 테스트(입력 변환, ask→force_ask, deny, 린트 결과 덧붙이기, Stop continue, continuationActive), Codex 패치 경로 테스트, 포장 목록 일치 테스트. 실제 agy로 임시 저장소에서 훅을 한 번 돌린다. Codex는 이 컴퓨터에 없어 형식 테스트까지만 한다.
+
+**완료 기준**: agy로 템플릿을 적용한 프로젝트를 열면 절차·상태를 읽고 `/next`가 동작하며, 위험 명령에 확인 창이 뜨고, 코드 수정 뒤 린트·응답 끝 테스트가 돈다. Codex는 같은 설정 파일이 형식 테스트를 통과한다. Claude Code는 세션 초반 승인 방식을 묻는다. 템플릿 CI 통과.
 
 ---
 
@@ -724,6 +749,8 @@ G와 D1(lite) 중 무엇을 먼저 구현하든, 단계 문서에 "lite일 때" 
 ## 변경 시 함께 고칠 곳
 
 템플릿 `main`의 이력은 다시 쓰지 않는다(rebase·force push 금지). 프로젝트의 `.template-version`이 커밋 SHA로 기준을 가리키기 때문이다 — 2026-11-26 이력 정리(72eadb2) 때 세 프로젝트의 기준 커밋(1af2a4f, 지금의 5d6327f)이 사라져 업데이트가 파일 단위 질문으로 떨어질 뻔했다. 그래서 template-update.md에 내용으로 기준을 찾는 단계를 넣었지만, 그것은 복구 수단이지 허용이 아니다.
+
+명령(`.claude/commands/*.md`)을 추가·삭제하거나 설명을 바꾸면 `.agents/skills/<이름>/SKILL.md` 포장도 함께 고친다(E3, `agent-configs.bats`가 검사). 내용은 원본에만 쓴다.
 
 템플릿 전용 파일을 추가·삭제하면 **`.template-only` 한 곳만** 고친다(H1). 생성 스크립트·플러그인 /adopt·초기화·업데이트 절차는 이 파일을 읽는다. 템플릿과 플러그인을 함께 바꿀 때는 템플릿을 먼저 병합한다.
 

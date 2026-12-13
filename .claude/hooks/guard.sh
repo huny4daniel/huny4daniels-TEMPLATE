@@ -26,6 +26,9 @@ cmd="$(json_field command)" || exit 0
 reason_cat() { local c=${1#\[}; printf -v REPLY '%s' "${c%%\]*}"; }
 
 ask() {
+  # 사람이 이 세션 동안 자체 승인을 골랐으면(.claude/hooks/.ask-off, 커밋하지 않음 — guardrails.md "승인 방식")
+  # 확인 창 없이 통과시킨다. 에이전트 자체 권한 확인에 맡긴다. deny는 그대로다.
+  [[ -f "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/.ask-off" ]] && exit 0
   reason_cat "$1"; log_event guard ask "$REPLY"
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$1"
   exit 0

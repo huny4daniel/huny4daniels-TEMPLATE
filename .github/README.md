@@ -28,7 +28,7 @@
 2. **사람이 보는 것과 에이전트 장치를 나눈다.** 저장소에서 사람에게 보이는 것은 코드, README, `docs/`(SPEC·STATUS·ADR·계획)뿐이고, 절차 문서·템플릿·명령·훅은 `.claude/`에 모은다. 작은 도구 저장소에서도 코드보다 절차가 먼저 보이지 않는다.
 3. **컨텍스트는 필요한 만큼만.** 세션마다 자동 로드되는 것은 핵심 규칙·목차·현재 상태뿐이고(합계 상한을 템플릿 CI가 검사), 단계별 상세 절차(`.claude/process/`)와 spec의 기능 소절은 필요할 때만 읽는다.
 4. **사람은 판단, 에이전트는 진행.** 사람은 아이디어·생각·판단과 사람만 할 수 있는 일을 맡고, 에이전트는 필요한 때에 묻고 그 답을 바탕으로 진행하며 다음 행동을 먼저 제안한다. 진행 중인 응답은 [질문] / [제안] / [승인 요청] / [요청] 중 하나로 끝난다(단순 질의응답에는 붙이지 않음).
-5. **막기보다 확인.** 위험 명령은 차단하지 않고 확인 창을 띄운다(ask). 기계적으로 판단 가능한 위반(CI 실패 상태의 PR 병합)만 거부한다(deny).
+5. **막기보다 확인.** 위험 명령은 차단하지 않고 확인 창을 띄운다(ask). 기계적으로 판단 가능한 위반(CI 실패 상태의 PR 병합)만 거부한다(deny). 세션마다 확인 창 대신 에이전트 자체 승인을 고를 수 있고, 훅 확인 창이 없는 Codex는 늘 자체 승인이다.
 6. **검증 루프는 끝나야 한다.** 자동 검사 실패로 응답 종료를 막되, 같은 실패는 한 번만 막고 훅으로 이어진 응답에서는 경고만 띄워 무한 반복을 막는다.
 7. **업계 관행을 엮는다, 새로 발명하지 않는다.** Lean Canvas, 사용자 스토리·Given-When-Then, ADR(Nygard), C4, Walking Skeleton, GitHub Flow, SemVer, Keep a Changelog, Explore→Plan→Code→Commit.
 
@@ -36,7 +36,7 @@
 
 ```
 .
-├── AGENTS.md              에이전트 공용 지침 (Claude Code·Codex·Copilot)
+├── AGENTS.md              에이전트 공용 지침 (Claude Code·agy·Codex)
 ├── CLAUDE.md              Claude 전용 — AGENTS.md·.claude/process/PROCESS.md·docs/STATUS.md를 import
 ├── apps/ packages/ tools/ 모노레포 구조 (full만, apps → packages 단방향 의존)
 ├── docs/                  ← 사람이 보는 프로젝트 문서
@@ -47,8 +47,9 @@
 │   ├── process/           PROCESS.md(핵심 규칙·목차, 자동 로드)와 단계별 상세 절차
 │   ├── templates/         ADR·계획·브리프·회고 등 문서 템플릿
 │   ├── commands/          /kickoff /next /plan /adr /review /fix /wrap
-│   ├── hooks/             guard.sh · spec-confirm.sh · check-file.sh · check-turn.sh · spec-coverage.sh · metrics.sh · lib.sh · checks.env
+│   ├── hooks/             guard.sh · spec-confirm.sh · check-file.sh · check-turn.sh · spec-coverage.sh · metrics.sh · lib.sh · agy.sh · checks.env
 │   └── settings.json      훅 등록, 파일 도구의 비밀 파일 읽기 금지
+├── .agents/ .codex/       agy·Codex용 규칙·명령 포장(skills)·훅 설정 (원본은 .claude/)
 ├── .githooks/             pre-commit·pre-push — Claude 밖의 커밋·push에도 같은 검사
 ├── .template-only         템플릿 전용 경로 목록 (템플릿 전용, 유일한 원본)
 └── .github/               CI 뼈대(ci.yml), 이슈·PR 템플릿
@@ -110,7 +111,7 @@
 
 **안전장치 자체도 검증한다**: `.github/hook-tests/`(bats)에 판정 픽스처 표와 훅별 회귀 테스트가 있고, 템플릿 CI(`template-ci.yml`)가 ubuntu·Windows에서 shellcheck·줄바꿈 검사와 함께 매 push마다 돌린다. 모든 셸 명령마다 실행되는 `guard.sh`는 성능 기준(케이스당 평균 시간)도 테스트한다.
 
-**알려진 한계**: 명령 문자열 패턴으로 판정하므로 스크립트 파일 안의 명령, 변수로 조립한 명령·경로, MCP 도구 호출은 잡지 못한다(이런 작업은 절차의 사람 승인 게이트로 다룸). 비밀 파일 이름을 언급만 하는 명령에도 확인 창이 뜨는 오탐이 있다. Claude Code를 거치지 않은 push·병합(터미널·IDE 직접 조작)은 git 훅이 테스트·spec 커버리지를 검사하지만, main 직접 push 자체를 막지는 못한다(비공개 저장소 보호 규칙은 유료 플랜). OS 수준으로 막으려면 샌드박스를 켤 수 있다 — 자세한 내용은 [guardrails.md](../.claude/process/guardrails.md), 남은 개선은 [로드맵](ROADMAP.md).
+**알려진 한계**: 명령 문자열 패턴으로 판정하므로 스크립트 파일 안의 명령, 변수로 조립한 명령·경로, MCP 도구 호출은 잡지 못한다(이런 작업은 절차의 사람 승인 게이트로 다룸). 비밀 파일 이름을 언급만 하는 명령에도 확인 창이 뜨는 오탐이 있다. Claude Code를 거치지 않은 push·병합(터미널·IDE 직접 조작)은 git 훅이 테스트·spec 커버리지를 검사하지만, main 직접 push 자체를 막지는 못한다(비공개 저장소 보호 규칙은 유료 플랜). agy는 같은 훅을 변환기(`agy.sh`)로 쓰고, Codex는 린트·응답 끝 검사 훅만 쓰며 위험 명령은 Codex 승인 모드에 맡긴다. OS 수준으로 막으려면 샌드박스를 켤 수 있다 — 자세한 내용은 [guardrails.md](../.claude/process/guardrails.md), 남은 개선은 [로드맵](ROADMAP.md).
 
 ## 사용법
 
