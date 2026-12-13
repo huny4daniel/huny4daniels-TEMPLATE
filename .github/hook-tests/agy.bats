@@ -55,7 +55,7 @@ cmd_args() { printf '{"CommandLine":%s,"WaitMsBeforeAsync":5000}' "$(json_str "$
   expect '{}' "$(agy_input PreToolUse run_command "$(cmd_args 'git push origin main')" | agy guard)" "자체 승인"
 }
 
-@test "agy: SPEC [제안] -> [확정] edit -> force_ask" {
+@test "agy: SPEC proposed -> confirmed edit -> force_ask" {
   local args out
   args=$(printf '{"Path":%s,"Target":"저장 [제안]","Replacement":"저장 [확정]"}' "$(json_str "$PWD/docs/SPEC.md")")
   out=$(agy_input PreToolUse edit_file "$args" | agy spec-confirm)
